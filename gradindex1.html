@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>ระบบดูผลการเรียน 2568 ภาคเรียนที่ 2</title>
+    <style>
+        /* สไตล์พื้นฐาน ไม่ต้องใช้เน็ต */
+        body { font-family: 'Tahoma', sans-serif; background-color: #e3f2fd; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 600px; margin: auto; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); text-align: center; }
+        h1 { color: #0d47a1; margin-bottom: 5px; }
+        .logo { width: 120px; margin-bottom: 15px; }
+        .btn { display: block; width: 100%; padding: 15px; margin: 10px 0; border: none; border-radius: 8px; font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .btn-blue { background-color: #1976d2; color: white; }
+        .btn-green { background-color: #388e3c; color: white; }
+        .btn-red { background-color: #d32f2f; color: white; }
+        .input-group { margin-bottom: 15px; text-align: left; }
+        input { width: 100%; padding: 12px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 5px; font-size: 16px; }
+        .page { display: none; }
+        .active { display: block; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+        th { background-color: #1976d2; color: white; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <img src=https://i.ibb.co/7JNJmzx5/removebg-preview.png class="logo">
+    <h1>ระบบดูผลการเรียนออนไลน์</h1>
+    <p>โรงเรียนมะฮัดอิสลามอีมานียะฮ์มูลนิธิ 2568</p>
+    <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;">
+
+    <div id="p-home" class="page active">
+        <p>กรุณาเลือกสถานะเพื่อเข้าใช้งาน</p>
+        <button class="btn btn-blue" onclick="go('p-t-login')">🔵 เข้าสู่ระบบครู</button>
+        <button class="btn btn-green" onclick="go('p-s-login')">🟢 เข้าสู่ระบบนักเรียน</button>
+    </div>
+
+    <div id="p-t-login" class="page">
+        <h2>สำหรับคุณครู</h2>
+        <input type="text" id="user" placeholder="ชื่อผู้ใช้ (teacher)" style="margin-bottom:10px">
+        <input type="password" id="pass" placeholder="รหัสผ่าน (Kru1234)">
+        <button class="btn btn-blue" onclick="checkLogin()">เข้าสู่ระบบ</button>
+        <button onclick="go('p-home')" style="background:none; border:none; color:gray; cursor:pointer;">ย้อนกลับ</button>
+    </div>
+
+    <div id="p-t-work" class="page">
+        <h3>บันทึกคะแนนนักเรียน</h3>
+        <input type="text" id="std_id" placeholder="รหัสประจำตัวนักเรียน" style="margin-bottom:10px">
+        <input type="text" id="std_name" placeholder="ชื่อ-นามสกุล">
+        <p style="font-size:12px; color:red;">* กรอกคะแนนเต็ม 100 (ระบบคิดเกรดให้อัตโนมัติ)</p>
+        <div id="subjects-list"></div>
+        <button class="btn btn-green" onclick="saveData()">💾 บันทึกข้อมูล</button>
+        <button class="btn btn-red" onclick="go('p-home')">ออกจากระบบ</button>
+    </div>
+
+    <div id="p-s-login" class="page">
+        <h2>สำหรับนักเรียน</h2>
+        <input type="text" id="search_id" placeholder="กรอกรหัสประจำตัวนักเรียน">
+        <button class="btn btn-green" onclick="search()">ดูผลการเรียน</button>
+        <button onclick="go('p-home')" style="background:none; border:none; color:gray; cursor:pointer;">ย้อนกลับ</button>
+    </div>
+
+    <div id="p-s-result" class="page">
+        <div id="result-view"></div>
+        <button class="btn btn-blue" onclick="go('p-home')">กลับหน้าหลัก</button>
+    </div>
+</div>
+
+<script>
+    const subs = ["ภาษาไทย", "คณิตศาสตร์", "วิทยาศาสตร์", "ภาษาอังกฤษ", "สังคมศึกษา", "ประวัติศาสตร์", "การงานอาชีพ", "ศิลปะ", "สุขศึกษาฯ"];
+
+    // ฟังก์ชันเปลี่ยนหน้าแบบพื้นฐานที่สุด
+    function go(id) {
+        var pages = document.getElementsByClassName('page');
+        for (var i = 0; i < pages.length; i++) {
+            pages[i].style.display = 'none';
+        }
+        document.getElementById(id).style.display = 'block';
+
+        if(id === 'p-t-work') {
+            var html = '<table><tr><th>วิชา</th><th>คะแนนรวม</th></tr>';
+            for(var j=0; j<subs.length; j++) {
+                html += '<tr><td>'+subs[j]+'</td><td><input type="number" id="sc-'+j+'" value="0" style="width:60px"></td></tr>';
+            }
+            html += '</table>';
+            document.getElementById('subjects-list').innerHTML = html;
+        }
+    }
+
+    function checkLogin() {
+        var u = document.getElementById('user').value;
+        var p = document.getElementById('pass').value;
+        if(u === 'teacher' && p === 'Kru1234') {
+            go('p-t-work');
+        } else {
+            alert('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง!');
+        }
+    }
+
+    function saveData() {
+        var id = document.getElementById('std_id').value;
+        var name = document.getElementById('std_name').value;
+        if(!id || !name) return alert('กรุณากรอกข้อมูลให้ครบ');
+
+        var data = [];
+        for(var i=0; i<subs.length; i++) {
+            var score = parseInt(document.getElementById('sc-'+i).value) || 0;
+            var grade = 0;
+            if(score >= 80) grade = 4; else if(score >= 75) grade = 3.5;
+            else if(score >= 70) grade = 3; else if(score >= 65) grade = 2.5;
+            else if(score >= 60) grade = 2; else if(score >= 55) grade = 1.5;
+            else if(score >= 50) grade = 1; else grade = 0;
+            data.push({sub: subs[i], score: score, grade: grade});
+        }
+        localStorage.setItem('student_'+id, JSON.stringify({name: name, results: data}));
+        alert('บันทึกข้อมูลเรียบร้อย!');
+        go('p-home');
+    }
+
+    function search() {
+        var id = document.getElementById('search_id').value;
+        var stored = localStorage.getItem('student_'+id);
+        if(!stored) return alert('ไม่พบข้อมูลรหัสนี้');
+
+        var data = JSON.parse(stored);
+        var html = '<h2>ผลการเรียน: '+data.name+'</h2><table><tr><th>วิชา</th><th>คะแนน</th><th>เกรด</th></tr>';
+        var sum = 0;
+        for(var i=0; i<data.results.length; i++) {
+            var r = data.results[i];
+            sum += r.grade;
+            html += '<tr><td>'+r.sub+'</td><td>'+r.score+'</td><td style="font-bold; color:blue">'+r.grade+'</td></tr>';
+        }
+        var gpa = (sum / subs.length).toFixed(2);
+        html += '</table><h3 style="background:#e3f2fd; padding:10px;">เฉลี่ย (GPA): '+gpa+'</h3>';
+        document.getElementById('result-view').innerHTML = html;
+        go('p-s-result');
+    }
+</script>
+
+</body>
+</html>
